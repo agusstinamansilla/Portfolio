@@ -1,5 +1,5 @@
 import { Operacion } from "@/lib/types";
-import { fmtDate, fmtNum } from "@/lib/format";
+import { fmtFechaAR, fmtNum } from "@/lib/format";
 
 export function OperacionesLog({ operaciones }: { operaciones: Operacion[] }) {
   if (operaciones.length === 0) return null;
@@ -30,7 +30,7 @@ export function OperacionesLog({ operaciones }: { operaciones: Operacion[] }) {
               const isCompra = op.tipo.trim().toUpperCase().startsWith("COMPRA");
               return (
                 <tr key={i} className="border-t border-hairline-soft">
-                  <td className="py-3.5 pr-1.5 sm:pr-3 text-text-muted whitespace-nowrap">{fmtDate(op.fecha)}</td>
+                  <td className="py-3.5 pr-1.5 sm:pr-3 text-text-muted whitespace-nowrap">{fmtFechaAR(op.fecha)}</td>
                   <td className="py-3.5 px-1.5 sm:px-3">
                     <span
                       className={`inline-block min-w-[4.5rem] sm:min-w-[5.25rem] text-center text-[0.68rem] sm:text-[0.75rem] font-bold uppercase tracking-[0.1em] px-2.5 py-1 rounded-sm border ${

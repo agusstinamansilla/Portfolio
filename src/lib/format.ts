@@ -44,3 +44,29 @@ export function fmtDateTime(iso: string) {
     minute: "2-digit",
   }).format(d);
 }
+
+/**
+ * Fecha argentina (día/mes). La planilla trae "10/11" = 10 de noviembre.
+ * Se muestra "10/11" (sin año). Nunca se interpreta como mes/día.
+ */
+export function fmtFechaAR(raw: string | number | null | undefined) {
+  if (raw === null || raw === undefined) return "";
+  const s = String(raw).trim();
+  if (!s) return "";
+  const pad = (n: string | number) => String(n).padStart(2, "0");
+
+  // d/m, d-m, d.m, con o sin año (d/m/aaaa)
+  let m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.]\d{2,4})?$/);
+  if (m) return `${pad(m[1])}/${pad(m[2])}`;
+
+  // aaaa-mm-dd (ISO)
+  m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return `${pad(m[3])}/${pad(m[2])}`;
+
+  // Número de serie de planilla (días desde 30/12/1899)
+  if (/^\d{5}(\.\d+)?$/.test(s)) {
+    const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(Number(s)) * 86400000);
+    return `${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)}`;
+  }
+  return s;
+}
