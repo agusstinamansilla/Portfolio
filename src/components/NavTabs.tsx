@@ -7,6 +7,7 @@ const TABS = [
   { href: "/posiciones", key: "posiciones", label: "Posiciones" },
   { href: "/operaciones", key: "operaciones", label: "Operaciones" },
   { href: "/variaciones-hoy", key: "variaciones", label: "Variaciones Hoy" },
+  { href: "/acumulado-anio", key: "acumulado", label: "Acumulado Año" },
   { href: "/noticias", key: "noticias", label: "Noticias" },
   { href: "/sectorial", key: "sectorial", label: "Análisis Sectorial" },
 ] as const;

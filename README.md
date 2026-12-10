@@ -27,6 +27,21 @@ Se recomienda usar `GOOGLEFINANCE` en esas columnas (por ejemplo
 `=GOOGLEFINANCE(A5,"price")` y `=GOOGLEFINANCE(A5,"closeyest")`) para que
 se actualice sola.
 
+### La hoja "Var. Año" (pestaña "Acumulado Año")
+
+Alimenta la pestaña "Acumulado Año". Misma estructura que "Var. Hoy" (bloque
+ACCIONES y bloque ETFs, cada uno con su fila de encabezados), con columnas:
+**Símbolo**, **Empresa**, **Precio inicio de año**, **Precio hoy**, **Variacion**.
+Arriba (fuera de la tabla) podés poner la fecha base en C1 (ej. 31/12/2025).
+Fórmulas (fila 5 de ejemplo, símbolo en A5):
+
+- Precio inicio de año: `=LET(d,GOOGLEFINANCE($A5,"close",$C$1-7,$C$1),INDEX(d,ROWS(d),2))`
+- Precio hoy: `=GOOGLEFINANCE($A5,"price")`
+- Variacion: `=D5/C5-1`
+
+Cada año nuevo solo se cambia la fecha de C1. Si la hoja no existe todavía, el
+resto del sitio sigue funcionando y la pestaña muestra "Todavía no hay datos".
+
 ### La pestaña "Noticias"
 
 Trae noticias de Yahoo Finance (búsqueda por ticker, hasta 3 por símbolo)

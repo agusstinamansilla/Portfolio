@@ -5,6 +5,7 @@ const RANGE_TOTAL_CUENTA = "Total cuenta!A1:Z250";
 const RANGE_OPERACIONES = "operaciones!A1:J200";
 // Sheet name has a space, needs single quotes in the A1 range notation.
 const RANGE_VAR_HOY = "'Var. Hoy'!A1:Z250";
+const RANGE_VAR_ANIO = "'Var. Año'!A1:Z250";
 
 type SheetsValuesResponse = {
   values?: (string | number | null)[][];
@@ -37,11 +38,13 @@ export async function fetchSheetGrids() {
     );
   }
 
-  const [totalCuenta, operaciones, varHoy] = await Promise.all([
+  const [totalCuenta, operaciones, varHoy, varAnio] = await Promise.all([
     fetchRange(spreadsheetId, apiKey, RANGE_TOTAL_CUENTA),
     fetchRange(spreadsheetId, apiKey, RANGE_OPERACIONES),
     fetchRange(spreadsheetId, apiKey, RANGE_VAR_HOY),
+    // Si la hoja "Var. Año" todavía no existe, no rompe el resto del sitio.
+    fetchRange(spreadsheetId, apiKey, RANGE_VAR_ANIO).catch(() => [] as (string | number | null)[][]),
   ]);
 
-  return { totalCuenta, operaciones, varHoy };
+  return { totalCuenta, operaciones, varHoy, varAnio };
 }

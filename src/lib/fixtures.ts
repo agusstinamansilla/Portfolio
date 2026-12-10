@@ -93,3 +93,21 @@ export const FIXTURE_VAR_HOY: (string | number | null)[][] = [
   ["GLD", "ETF DE ORO", 409, 408.89, 0.0003],
   ["QQQ", "NASDAQ", 716, 716.43, -0.0006],
 ];
+
+export const FIXTURE_VAR_ANIO: (string | number | null)[][] = [
+  ["Fecha base:", "31/12/2025"],
+  [],
+  ["ACCIONES (EQUITIES) - "],
+  ["Símbolo", "Empresa", "Precio inicio de año", "Precio hoy", "Variacion"],
+  ["AMZN", "Amazon", 230.82, 266.43, 0.1543],
+  ["ASML", "ASML Holding NV", 1050, 1696.16, 0.6154],
+  ["GOOGL", "Alphabet Inc", 313, 346.59, 0.1073],
+  ["MELI", "Mercadolibre Inc", 2010, 1966.25, -0.0218],
+  ["MSFT", "Microsoft Corp", 483.62, 513.53, 0.0618],
+  ["NU", "Nu Holdings Ltd", 16.9, 14.3, -0.1538],
+  [],
+  ["ETFs"],
+  ["Símbolo", "Empresa", "Precio inicio de año", "Precio hoy", "Variacion"],
+  ["SPY", "SPDR S&P 500 ETF Trust", 681.92, 769.35, 0.1282],
+  ["QQQ", "NASDAQ", 614.31, 716.43, 0.1662],
+];

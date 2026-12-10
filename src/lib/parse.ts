@@ -334,18 +334,25 @@ export function parseOperaciones(grid: Grid, warnings: string[]): Operacion[] {
  * then an ETFs block, each with its own "Símbolo" header row), but with
  * Símbolo / Empresa / Precio hoy / Precio Ayer / Variación columns.
  */
-function parseVariacionesBlock(grid: Grid, headerRow: number, warnings: string[], label: string): VariacionHoy[] {
+function parseVariacionesBlock(
+  grid: Grid,
+  headerRow: number,
+  warnings: string[],
+  label: string,
+  baseKeys: string[] = ["precio ayer"],
+  sheetName = "Var. Hoy"
+): VariacionHoy[] {
   const header = grid[headerRow] ?? [];
   const col = {
     simbolo: findCol(header, ["simbolo"]),
     empresa: findCol(header, ["empresa"]),
     precioHoy: findCol(header, ["precio hoy"]),
-    precioAyer: findCol(header, ["precio ayer"]),
+    precioAyer: findCol(header, baseKeys),
     variacion: findCol(header, ["variacion"]),
   };
 
   if (col.simbolo === -1) {
-    warnings.push(`No encontre la columna "Simbolo" en el bloque ${label} de Var. Hoy (fila ${headerRow + 1}).`);
+    warnings.push(`No encontre la columna "Simbolo" en el bloque ${label} de ${sheetName} (fila ${headerRow + 1}).`);
     return [];
   }
 
@@ -411,4 +418,22 @@ export function buildPortfolioData(totalCuentaGrid: Grid, operacionesGrid: Grid)
     operaciones,
     warnings,
   };
+}
+
+/**
+ * Hoja "Var. Año": igual que Var. Hoy pero con el precio de inicio de año
+ * (columna "Precio inicio de año") en lugar del precio de ayer.
+ * El campo precioAyer de cada item guarda el precio de inicio de año.
+ */
+export function parseAcumuladoAnio(grid: Grid, warnings: string[]): VariacionHoy[] {
+  const base = ["precio inicio", "precio base", "inicio de ano"];
+  const accionesHeader = findRow(grid, ["simbolo"], 0);
+  if (accionesHeader === -1) {
+    warnings.push('No encontre la hoja "Var. Año" (falta el encabezado "Simbolo").');
+    return [];
+  }
+  const acciones = parseVariacionesBlock(grid, accionesHeader, warnings, "ACCIONES", base, "Var. Año");
+  const etfHeader = findRow(grid, ["simbolo"], accionesHeader + 1);
+  const etfs = etfHeader !== -1 ? parseVariacionesBlock(grid, etfHeader, warnings, "ETFs", base, "Var. Año") : [];
+  return [...acciones, ...etfs];
 }
