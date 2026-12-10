@@ -78,7 +78,7 @@ export function AcumuladoAnioTable() {
       </div>
 
       <p className="text-xs text-text-faint leading-relaxed mt-6">
-        Precios en US$. Variación contra el cierre del último día hábil del año anterior. Cotizaciones con demora, con fines informativos.
+        Precios en US$. Variación contra el cierre del último día hábil del año anterior. Los precios de inicio de año están ajustados por splits (por ejemplo, CRWD hizo un split 4 a 1 en julio de 2026). Cotizaciones con demora, con fines informativos.
       </p>
     </section>
   );
