@@ -7,7 +7,7 @@ export function SummaryStrip({ resumen, resultados }: { resumen: Resumen; result
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Stat label="Activos invertidos" value={fmtUsd(resumen.activos)} />
         <Stat
-          label="Efectivo"
+          label="Liquidez"
           value={fmtUsd(resumen.efectivo)}
           sub={
             [
