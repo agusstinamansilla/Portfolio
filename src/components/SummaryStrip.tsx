@@ -12,7 +12,7 @@ export function SummaryStrip({ resumen, resultados }: { resumen: Resumen; result
           sub={
             [
               resumen.pctEfectivo !== null ? `${fmtPct(resumen.pctEfectivo, 1).replace("+", "")} de la cartera` : null,
-              resumen.tasaEfectivo ? `remunerado al ${resumen.tasaEfectivo}` : null,
+              "invertido en instrumentos de renta fija al 7%",
             ]
               .filter(Boolean)
               .join(" · ") || undefined
