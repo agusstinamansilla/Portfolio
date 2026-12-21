@@ -1,18 +1,66 @@
+"use client";
+
+import { useState } from "react";
 import { Operacion } from "@/lib/types";
 import { fmtFechaAR, fmtNum } from "@/lib/format";
 
-export function OperacionesLog({ operaciones }: { operaciones: Operacion[] }) {
-  if (operaciones.length === 0) return null;
+const normalizar = (t: string) =>
+  t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+export function OperacionesLog({ operaciones: todas }: { operaciones: Operacion[] }) {
+  const [busqueda, setBusqueda] = useState("");
+
+  if (todas.length === 0) return null;
+
+  // Busca por ticker, tipo (compra / venta) o fecha.
+  const q = normalizar(busqueda);
+  const operaciones = q
+    ? todas.filter((op) => {
+        const esCompra = op.tipo.trim().toUpperCase().startsWith("COMPRA");
+        const texto = normalizar(
+          `${op.accion} ${esCompra ? "compra" : "venta"} ${fmtFechaAR(op.fecha)}`
+        );
+        return texto.includes(q);
+      })
+    : todas;
 
   return (
     <section className="mb-14">
-      <div className="flex items-baseline justify-between border-b border-hairline pb-3 mb-1">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-hairline pb-3 mb-4">
         <h2 className="font-display text-[1.4rem] tracking-tight text-text">Operaciones</h2>
         <span className="text-xs text-text-faint uppercase tracking-[0.14em]">
-          últimos {operaciones.length} · valores en US$
+          {q ? `${operaciones.length} de ${todas.length}` : `últimos ${todas.length}`} · valores en US$
         </span>
       </div>
 
+      <div className="relative mb-4 max-w-md">
+        <input
+          type="search"
+          value={busqueda}
+          onChange={(e) => setBusqueda(e.target.value)}
+          placeholder="Buscar ticker, compra, venta o fecha"
+          aria-label="Buscar operaciones"
+          className="w-full rounded-lg border border-hairline bg-surface px-4 py-3 text-[1rem] text-text placeholder:text-text-faint focus:outline-none focus:border-accent focus:bg-bg"
+        />
+        {busqueda && (
+          <button
+            type="button"
+            onClick={() => setBusqueda("")}
+            aria-label="Borrar búsqueda"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text text-sm px-1"
+          >
+            ✕
+          </button>
+        )}
+      </div>
+
+      {operaciones.length === 0 && (
+        <div className="border border-hairline bg-surface rounded-lg px-5 py-4 text-sm text-text-muted">
+          No hay operaciones que coincidan con &ldquo;{busqueda}&rdquo;.
+        </div>
+      )}
+
+      {operaciones.length > 0 && (
       <div className="overflow-x-auto">
         <table className="zebra w-full text-[0.85rem] sm:text-[1rem]">
           <thead>
@@ -52,6 +100,7 @@ export function OperacionesLog({ operaciones }: { operaciones: Operacion[] }) {
           </tbody>
         </table>
       </div>
+      )}
     </section>
   );
 }
