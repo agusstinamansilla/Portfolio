@@ -1,12 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { VariacionesHoyData } from "./types";
+import { AcumuladoAnioData } from "./types";
 
 const REFRESH_MS = 60_000;
 
 export function useAcumuladoAnio() {
-  const [data, setData] = useState<VariacionesHoyData | null>(null);
+  const [data, setData] = useState<AcumuladoAnioData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 

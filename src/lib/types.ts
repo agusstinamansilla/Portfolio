@@ -62,6 +62,8 @@ export type VariacionesHoyData = {
   warnings: string[];
 };
 
+export type AcumuladoAnioData = VariacionesHoyData & { bonos: Bono[] };
+
 export type NoticiaItem = {
   simbolo: string;
   empresa: string;

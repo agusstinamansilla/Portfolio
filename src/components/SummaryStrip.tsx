@@ -17,13 +17,24 @@ export function SummaryStrip({
   const totalAcciones = [...acciones, ...etfs].reduce((s, h) => s + h.valorActual, 0);
   const totalBonos = bonos.reduce((s, b) => s + b.posicionActual, 0);
   const anio = resultados.find((r) => r.label.toLowerCase().includes("a\u00f1o")) ?? null;
-  const primerSemestre = resultados.find((r) => r.label.toLowerCase().includes("semestre")) ?? null;
-  const segundoTrimestre = resultados.find((r) => r.label.toLowerCase().includes("trimestre")) ?? null;
+  const primerSemestre = resultados.find((r) => r.label.toLowerCase().includes("primer semestre")) ?? null;
+  const segundoTrimestre = resultados.find((r) => /trimestre|segundo semestre/.test(r.label.toLowerCase())) ?? null;
   const pctDe = (n: number) => (resumen.total ? `${fmtPct(n / resumen.total, 1).replace("+", "")} de la cartera` : undefined);
 
   return (
     <section className="mb-16">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Stat label="Valor total" value={fmtUsd(resumen.total)} emphasis />
+        <Resultado r={anio} label="Año acumulado" />
+      </div>
+
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+        <Resultado r={primerSemestre} label="Primer semestre" />
+        <Resultado r={segundoTrimestre} label="Segundo semestre" />
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
         <Stat label="Acciones" value={fmtUsd(totalAcciones)} sub={pctDe(totalAcciones)} />
         <Stat label="Bonos" value={fmtUsd(totalBonos)} sub={bonos.length ? pctDe(totalBonos) : undefined} />
         <Stat
@@ -32,7 +43,7 @@ export function SummaryStrip({
           sub={
             [
               resumen.pctEfectivo !== null ? `${fmtPct(resumen.pctEfectivo, 1).replace("+", "")} de la cartera` : null,
-              "invertido en instrumentos de renta fija al 7%",
+              `Remunerado al ${resumen.tasaEfectivo ?? "4%"}`,
             ]
               .filter(Boolean)
               .join(" · ") || undefined
@@ -40,15 +51,6 @@ export function SummaryStrip({
         />
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
-        <Stat label="Valor total" value={fmtUsd(resumen.total)} emphasis />
-        <Resultado r={anio} label="Año acumulado" />
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
-        <Resultado r={primerSemestre} label="Primer semestre" />
-        <Resultado r={segundoTrimestre} label="Segundo trimestre" />
-      </div>
     </section>
   );
 }
