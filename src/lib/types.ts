@@ -12,6 +12,17 @@ export type Holding = {
   comentario?: string;
 };
 
+export type Bono = {
+  simbolo: string;
+  empresa: string;
+  cantidad: number; // nominales
+  fechaCompra: string; // tal cual la planilla ("1/11") o numero de serie
+  tasaAnual: number | null; // fraction, e.g. 0.07 = 7%
+  ganancia: number;
+  tasaGanada: number | null; // fraction
+  posicionActual: number;
+};
+
 export type ResultadoPeriodo = {
   label: string;
   valorInicio: number | null;
@@ -78,6 +89,7 @@ export type PortfolioData = {
   updatedAt: string;
   acciones: Holding[];
   etfs: Holding[];
+  bonos: Bono[];
   resumen: Resumen;
   resultados: ResultadoPeriodo[];
   personasPrimerSemestre: PersonaResultado[];

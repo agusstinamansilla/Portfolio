@@ -1,11 +1,31 @@
-import { Resumen, ResultadoPeriodo } from "@/lib/types";
+import { Bono, Holding, Resumen, ResultadoPeriodo } from "@/lib/types";
 import { fmtPct, fmtUsd } from "@/lib/format";
 
-export function SummaryStrip({ resumen, resultados }: { resumen: Resumen; resultados: ResultadoPeriodo[] }) {
+export function SummaryStrip({
+  resumen,
+  resultados,
+  acciones,
+  etfs,
+  bonos,
+}: {
+  resumen: Resumen;
+  resultados: ResultadoPeriodo[];
+  acciones: Holding[];
+  etfs: Holding[];
+  bonos: Bono[];
+}) {
+  const totalAcciones = [...acciones, ...etfs].reduce((s, h) => s + h.valorActual, 0);
+  const totalBonos = bonos.reduce((s, b) => s + b.posicionActual, 0);
+  const anio = resultados.find((r) => r.label.toLowerCase().includes("a\u00f1o")) ?? null;
+  const primerSemestre = resultados.find((r) => r.label.toLowerCase().includes("semestre")) ?? null;
+  const segundoTrimestre = resultados.find((r) => r.label.toLowerCase().includes("trimestre")) ?? null;
+  const pctDe = (n: number) => (resumen.total ? `${fmtPct(n / resumen.total, 1).replace("+", "")} de la cartera` : undefined);
+
   return (
     <section className="mb-16">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Stat label="Activos invertidos" value={fmtUsd(resumen.activos)} />
+        <Stat label="Acciones" value={fmtUsd(totalAcciones)} sub={pctDe(totalAcciones)} />
+        <Stat label="Bonos" value={fmtUsd(totalBonos)} sub={bonos.length ? pctDe(totalBonos) : undefined} />
         <Stat
           label="Efectivo"
           value={fmtUsd(resumen.efectivo)}
@@ -18,36 +38,39 @@ export function SummaryStrip({ resumen, resultados }: { resumen: Resumen; result
               .join(" · ") || undefined
           }
         />
-        <Stat label="Valor total" value={fmtUsd(resumen.total)} emphasis />
       </div>
 
-      {resultados.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
-          {resultados.map((r) => {
-            const sinDatos = r.ganancia === null && r.variacion === null;
-            const positivo = (r.ganancia ?? 0) >= 0;
-            return (
-              <div key={r.label} className="bg-surface border border-hairline rounded-lg px-5 py-5 shadow-[0_1px_2px_rgba(20,23,28,0.04)]">
-                <div className="text-[0.7rem] uppercase tracking-[0.14em] text-text-faint mb-2">{r.label}</div>
-                {sinDatos ? (
-                  <div className="text-text-faint text-sm">Sin datos</div>
-                ) : (
-                  <>
-                    <div className={`font-display text-2xl tabular ${positivo ? "text-positive" : "text-negative"}`}>
-                      {positivo ? "+" : ""}
-                      {fmtUsd(r.ganancia)}
-                    </div>
-                    <div className={`font-mono text-sm tabular mt-1 ${positivo ? "text-positive" : "text-negative"}`}>
-                      {fmtPct(r.variacion, 2)}
-                    </div>
-                  </>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+        <Stat label="Valor total" value={fmtUsd(resumen.total)} emphasis />
+        <Resultado r={anio} label="Año acumulado" />
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+        <Resultado r={primerSemestre} label="Primer semestre" />
+        <Resultado r={segundoTrimestre} label="Segundo trimestre" />
+      </div>
     </section>
+  );
+}
+
+function Resultado({ r, label }: { r: ResultadoPeriodo | null; label: string }) {
+  const sinDatos = !r || (r.ganancia === null && r.variacion === null);
+  const positivo = (r?.ganancia ?? 0) >= 0;
+  return (
+    <div className="bg-surface border border-hairline rounded-lg px-5 py-6 shadow-[0_1px_2px_rgba(20,23,28,0.04)]">
+      <div className="text-[0.7rem] uppercase tracking-[0.14em] text-text-faint mb-2">{label}</div>
+      {sinDatos ? (
+        <div className="text-text-faint text-sm">Sin datos</div>
+      ) : (
+        <>
+          <div className={`font-display text-2xl tabular ${positivo ? "text-positive" : "text-negative"}`}>
+            {positivo ? "+" : ""}
+            {fmtUsd(r.ganancia)}
+          </div>
+          <div className={`font-mono text-sm tabular mt-1 ${positivo ? "text-positive" : "text-negative"}`}>{fmtPct(r.variacion, 2)}</div>
+        </>
+      )}
+    </div>
   );
 }
 

@@ -9,7 +9,7 @@ export default function ResumenPage() {
     <PageShell active="resumen">
       {(data) => (
         <>
-          <SummaryStrip resumen={data.resumen} resultados={data.resultados} />
+          <SummaryStrip resumen={data.resumen} resultados={data.resultados} acciones={data.acciones} etfs={data.etfs} bonos={data.bonos} />
           <PersonasTable personas={data.personasPrimerSemestre} />
         </>
       )}

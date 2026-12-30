@@ -1,4 +1,4 @@
-import { Holding, Operacion, PersonaResultado, PortfolioData, ResultadoPeriodo, Resumen, VariacionHoy } from "./types";
+import { Bono, Holding, Operacion, PersonaResultado, PortfolioData, ResultadoPeriodo, Resumen, VariacionHoy } from "./types";
 
 type Cell = string | number | null | undefined;
 type Grid = Cell[][];
@@ -98,6 +98,10 @@ function parseHoldingsBlock(grid: Grid, headerRow: number, warnings: string[], l
     const simbolo = norm(row[col.simbolo]);
     if (isRowEmptyInWindow(row, maxCol)) break; // end of block
     if (!simbolo) continue;
+    // Arranca otro bloque (encabezado "Símbolo" o un titulo suelto como "BONOS"): terminar este.
+    if (normKey(simbolo) === "simbolo") break;
+    const hayNumeros = row.some((c, i) => i !== col.simbolo && toNumber(c) !== null);
+    if (!hayNumeros && !norm(row[col.empresa]) ) break;
 
     const valorActual = (col.valorActual !== -1 ? toNumber(row[col.valorActual]) : null) ?? 0;
     const valorCompra = (col.valorCompra !== -1 ? toNumber(row[col.valorCompra]) : null) ?? 0;
@@ -117,6 +121,61 @@ function parseHoldingsBlock(grid: Grid, headerRow: number, warnings: string[], l
       variacion,
       pctCartera: col.pctCartera !== -1 ? toNumber(row[col.pctCartera]) : null,
       comentario: col.comentario !== -1 ? norm(row[col.comentario]) || undefined : undefined,
+    });
+  }
+  return out;
+}
+
+/** Convierte "7%" / 0.07 / 7 en fraccion (0.07). */
+function toFraction(v: Cell): number | null {
+  if (typeof v === "string" && v.trim().endsWith("%")) {
+    const n = toNumber(v);
+    return n === null ? null : n / 100;
+  }
+  return toNumber(v);
+}
+
+/**
+ * Bloque BONOS: Símbolo, Empresa, Cantidad, Fecha compra, Tasa ANUAL,
+ * Ganancia, Tasa ganada, Posicion actual. Columnas por texto del encabezado.
+ */
+function parseBonosBlock(grid: Grid, headerRow: number, warnings: string[]): Bono[] {
+  const header = grid[headerRow] ?? [];
+  const col = {
+    simbolo: findCol(header, ["simbolo"]),
+    empresa: findCol(header, ["empresa"]),
+    cantidad: findCol(header, ["cantidad"]),
+    fecha: findCol(header, ["fecha compra", "fecha de compra", "fecha"]),
+    tasaAnual: findCol(header, ["tasa anual"]),
+    ganancia: findCol(header, ["ganancia"]),
+    tasaGanada: findCol(header, ["tasa ganada"]),
+    posicion: findCol(header, ["posicion actual", "valor actual"]),
+  };
+  if (col.simbolo === -1) {
+    warnings.push(`No encontre la columna "Simbolo" en el bloque BONOS (fila ${headerRow + 1}).`);
+    return [];
+  }
+  const maxCol = Math.max(...Object.values(col).filter((v) => v !== -1));
+
+  const out: Bono[] = [];
+  for (let r = headerRow + 1; r < grid.length; r++) {
+    const row = grid[r] ?? [];
+    if (isRowEmptyInWindow(row, maxCol)) break;
+    const simbolo = norm(row[col.simbolo]);
+    if (!simbolo) continue;
+    if (normKey(simbolo) === "simbolo") break;
+    const num = (c: number) => (c !== -1 ? toNumber(row[c]) : null);
+    const cantidad = num(col.cantidad) ?? 0;
+    const ganancia = num(col.ganancia) ?? 0;
+    out.push({
+      simbolo,
+      empresa: col.empresa !== -1 ? norm(row[col.empresa]) : "",
+      cantidad,
+      fechaCompra: col.fecha !== -1 ? norm(row[col.fecha]) : "",
+      tasaAnual: col.tasaAnual !== -1 ? toFraction(row[col.tasaAnual]) : null,
+      ganancia,
+      tasaGanada: col.tasaGanada !== -1 ? toFraction(row[col.tasaGanada]) : cantidad ? ganancia / cantidad : null,
+      posicionActual: num(col.posicion) ?? cantidad + ganancia,
     });
   }
   return out;
@@ -212,6 +271,7 @@ function parsePersonasBreakdown(grid: Grid, warnings: string[]): PersonaResultad
 export function parseTotalCuenta(grid: Grid, warnings: string[]): {
   acciones: Holding[];
   etfs: Holding[];
+  bonos: Bono[];
   resumen: Resumen;
   resultados: ResultadoPeriodo[];
   personasPrimerSemestre: PersonaResultado[];
@@ -222,7 +282,23 @@ export function parseTotalCuenta(grid: Grid, warnings: string[]): {
   const etfHeader = findRow(grid, ["simbolo"], accionesHeader + 1);
   const etfs = etfHeader !== -1 ? parseHoldingsBlock(grid, etfHeader, warnings, "ETFs") : [];
 
-  const posicionRow = findRow(grid, ["posicion actual"], etfHeader + 1);
+  // BONOS (debajo de ETFs): otro encabezado "Símbolo" con "Tasa ANUAL" / "Fecha compra".
+  let bonosHeader = -1;
+  for (let r = etfHeader + 1; r < grid.length && etfHeader !== -1; r++) {
+    const keys = (grid[r] ?? []).map(normKey);
+    if (keys.includes("simbolo") && keys.some((k) => k.includes("tasa anual") || k.includes("fecha compra"))) {
+      bonosHeader = r;
+      break;
+    }
+  }
+  const bonos = bonosHeader !== -1 ? parseBonosBlock(grid, bonosHeader, warnings) : [];
+
+  // "POSICION ACTUAL" del resumen: ojo, el encabezado de BONOS tambien tiene una
+  // columna "Posicion actual"; se busca despues de ese bloque.
+  let posicionRow = findRow(grid, ["posicion actual"], etfHeader + 1);
+  if (posicionRow !== -1 && posicionRow === bonosHeader) {
+    posicionRow = findRow(grid, ["posicion actual"], bonosHeader + 1);
+  }
   let activos: number | null = null;
   let efectivo: number | null = null;
   let pctEfectivo: number | null = null;
@@ -291,7 +367,7 @@ export function parseTotalCuenta(grid: Grid, warnings: string[]): {
     resultados.push(block ?? { label, valorInicio: null, valorFin: null, ganancia: null, variacion: null });
   }
 
-  return { acciones, etfs, resumen: { activos, efectivo, pctEfectivo, total, tasaEfectivo }, resultados, personasPrimerSemestre };
+  return { acciones, etfs, bonos, resumen: { activos, efectivo, pctEfectivo, total, tasaEfectivo }, resultados, personasPrimerSemestre };
 }
 
 export function parseOperaciones(grid: Grid, warnings: string[]): Operacion[] {
@@ -397,7 +473,7 @@ export function parseVariacionesHoy(grid: Grid, warnings: string[]): VariacionHo
 
 export function buildPortfolioData(totalCuentaGrid: Grid, operacionesGrid: Grid): PortfolioData {
   const warnings: string[] = [];
-  const { acciones, etfs, resumen, resultados, personasPrimerSemestre } = parseTotalCuenta(totalCuentaGrid, warnings);
+  const { acciones, etfs, bonos, resumen, resultados, personasPrimerSemestre } = parseTotalCuenta(totalCuentaGrid, warnings);
   const operaciones = parseOperaciones(operacionesGrid, warnings);
 
   // Fill in % de cartera when the sheet didn't have that column for a block (e.g. ETFs),
@@ -412,6 +488,7 @@ export function buildPortfolioData(totalCuentaGrid: Grid, operacionesGrid: Grid)
     updatedAt: new Date().toISOString(),
     acciones,
     etfs,
+    bonos,
     resumen,
     resultados,
     personasPrimerSemestre,
